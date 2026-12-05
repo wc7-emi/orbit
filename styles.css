@@ -82,3 +82,7 @@
 .focus-assignment-picker{width:min(420px,100%);margin:0 auto 18px;padding:13px 15px;border:1px solid rgba(184,241,216,.24);border-radius:12px;background:rgba(255,255,255,.08);text-align:left;position:relative;z-index:2}.focus-assignment-picker label{display:flex;flex-direction:column;gap:4px;color:#fff;font-size:12px;font-weight:700}.focus-assignment-picker small{color:#a9bad2;font-size:10px;font-weight:400}.focus-assignment-picker select{margin-top:8px;width:100%;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:9px 10px;background:#fff;color:var(--ink);font-size:12px;outline:none}
 .profile-settings-card{max-width:820px}.settings-subtitle{margin:6px 0 0;color:var(--muted);font-size:12px}.settings-profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}.sidebar .profile[role="button"]:hover{background:rgba(255,255,255,.06);border-radius:10px}@media(max-width:760px){.settings-profile-grid{grid-template-columns:1fr}}
 .sidebar .plan-label,.sidebar .plan-menu{display:none!important}
+body.guided-tour-nav-locked .sidebar,body.guided-tour-nav-locked .sidebar *{pointer-events:none!important}
+.tour-backdrop,.tour-explore-backdrop{z-index:10000!important;pointer-events:auto!important}.tour-backdrop .tour-card,.tour-explore-backdrop .tour-card{position:relative;z-index:10001}
+/* Permanent planning navigation replaces the removed Plan dropdown. */
+.permanent-planning-links{display:block!important}.permanent-planning-links .nav-label{display:block!important}.permanent-planning-links .nav-link{display:flex!important}
