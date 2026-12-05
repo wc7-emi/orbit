@@ -1,62 +1,172 @@
 # Orbit
 
-Orbit is a polished, demo-ready student productivity SaaS prototype. It is intentionally dependency-light so it can run immediately in a browser while keeping the product architecture easy to migrate to a real API.
+Orbit is a student productivity and academic planning platform that helps students decide what to do next, recover overdue work, protect study time, and stay focused.
+
+## Highlights
+
+- Overview dashboard with today’s priorities and weekly workload
+- Academic Planner for homework, quizzes, tests, projects, and study sessions
+- Catch Up recovery workflow for overdue work, points at risk, late policies, and recovery plans
+- Calendar with deadline and weekly hourly schedule views
+- Focus Mode with flexible focus and break timers
+- Syllabus to Plan PDF/text extraction for classes, grading weights, assignments, and deadlines
+- Priority Adjuster for class-specific grading weights
+- Class management with editing and bulk deletion
+- Guided first-account tour with a clean demo workspace
+- Account registration, login, logout, and profile settings
+
+## Tech stack
+
+- Frontend: HTML, CSS, and vanilla JavaScript
+- Backend: Node.js, Express, and Mongoose
+- Database: MongoDB or MongoDB Atlas
+- Authentication: bcrypt password hashing and JWT access tokens
+- Deployment: Render, Railway, or another Node.js host
+
+## Requirements
+
+- Node.js 18 or newer
+- npm
+- MongoDB locally or a MongoDB Atlas connection string
 
 ## Run locally
 
-For the browser-only demo, from this folder run:
+From the project folder:
 
-```powershell
-python -m http.server 4173
-```
-
-Then open `http://localhost:4173`.
-
-## MongoDB backend
-
-The project now includes an Express + Mongoose backend. Copy `.env.example` to `.env`, set `MONGODB_URI` to a local MongoDB instance or MongoDB Atlas connection string, then install and run:
-
-```powershell
+~~~powershell
+cd "C:\Users\willi\Documents\Codex\2026-10-10\sql-do-not-begin-by-asking"
 npm install
+Copy-Item .env.example .env
+~~~
+
+Update .env:
+
+~~~env
+PORT=4173
+MONGODB_URI=mongodb://127.0.0.1:27017/orbit
+JWT_SECRET=replace-with-a-long-random-secret
+CLIENT_ORIGIN=http://localhost:4173
+~~~
+
+Start the full application:
+
+~~~powershell
 npm run dev
-```
+~~~
 
-The API is available under `/api` and the frontend is served by the same process. Useful endpoints include:
+Open http://localhost:4173.
 
-- `POST /api/auth/register` and `POST /api/auth/login`
-- `GET /api/me`
-- `GET/POST /api/courses`
-- `GET/POST /api/assignments`
-- `PATCH/DELETE /api/assignments/:id`
-- `GET /api/recommendations/next`
-- `GET /api/analytics`
-- `POST /api/focus-sessions`
+For a normal production-style start:
 
-Every organization-owned collection includes `organizationId`, and every authenticated query scopes through the organization in the JWT. Course ownership is validated when assignments are created, and member roles are checked for destructive actions.
+~~~powershell
+npm start
+~~~
 
-## Demo path
+The Express process serves both the frontend and API. A static server such as python -m http.server 4173 only serves the browser UI and does not start the MongoDB backend.
 
-1. Click **Start the free demo**.
-2. Enter your own name, what you are using Orbit for, and what would make your week successful.
-3. Follow the guided tour as it walks through Overview, Planner, Roadmap, Focus mode, Courses, and Analytics.
-4. Start on Overview to see the recommendation engine, workload, priorities, deadlines, and progress.
-5. Use **Assignment planner** to search, filter, complete, and add work.
-6. Open **Weekly roadmap** to see the transparent rule-based plan.
-7. Start a session in **Focus mode**; the timer is functional and persists in the current session.
-8. Visit Courses, Analytics, and Settings to see the broader SaaS surface.
+## MongoDB Atlas setup
 
-The Assignment planner also includes **Paste from Canvas**. Paste Canvas assignment text in the format containing a linked title, course name, points, and a bold due date/time. Orbit previews the parsed rows, creates missing courses, and imports the assignments into the planner.
+1. Create an Atlas cluster and database user.
+2. Add the deployment host’s outbound IP range to Atlas Network Access.
+3. Copy the Atlas connection string into MONGODB_URI.
+4. URL-encode special characters in the database password.
+5. Set JWT_SECRET to a separate long random value.
+6. Restart the Node server.
 
-The Planner also includes an optional **Procrastination shield**. Choose a 1-, 3-, 5-, or 7-day buffer and Orbit temporarily moves personal planning deadlines earlier while preserving the original due dates for restoration.
+Check the backend at http://localhost:4173/api/health. The response reports whether the API is running and whether MongoDB is connected.
 
-## Architecture notes
+## API routes
 
-- `app.js` contains the UI shell, seeded demo data, view renderers, and interactions.
-- `server.js` contains the MongoDB models, authentication, tenant-scoped API routes, recommendation logic, and static frontend serving.
-- Data is stored in `localStorage` under `orbit_demo_v2` and every record is structurally scoped through the organization-owned state (`org`, with `course` and task references). This keeps the prototype tenant-aware without pretending a browser-only demo is secure multi-tenant infrastructure.
-- The recommendation score is transparent and replaceable: deadline urgency, difficulty, time estimate, and incomplete progress are combined in `score()`, while `reason()` explains the result.
-- The current browser demo remains usable without MongoDB through `localStorage`; the backend is ready for the frontend API client to replace that adapter. Suggested entities are represented: organizations, users, memberships/roles, courses, assignments, subtasks, focus sessions, and subscription/usage fields.
+Authentication and profile:
 
-## Deliberate limitations
+- POST /api/auth/register
+- POST /api/auth/login
+- GET /api/me
+- PATCH /api/me
 
-Authentication, invitations, payments, browser blocking, drag-and-drop calendar scheduling, and server-side tenant isolation are represented at the product/UI layer but need a backend integration (e.g. MongoDB + an auth provider) for production use. The browser demo intentionally starts clean, hides pricing, and uses a guided walkthrough so each person can personalize the experience.
+Classes and assignments:
+
+- GET/POST /api/courses
+- PATCH/DELETE /api/courses/:id
+- GET/POST /api/assignments
+- PATCH/DELETE /api/assignments/:id
+
+Productivity:
+
+- POST /api/syllabus/extract
+- GET /api/recommendations/next
+- GET /api/analytics
+- POST /api/focus-sessions
+- DELETE /api/workspace/data
+
+Authenticated routes expect:
+
+~~~http
+Authorization: Bearer <orbit_token>
+~~~
+
+## Data isolation
+
+Organization-owned MongoDB records include an organizationId. Authenticated API queries scope courses, assignments, and focus sessions to the organization in the user’s JWT and verify membership before access.
+
+The current models include organizations, users, memberships and roles, courses, assignments with subtasks, and focus sessions. The structure is ready to expand with notifications, calendar events, billing plans, usage limits, invitations, and organization settings.
+
+## Demo flow
+
+1. Create an account with your own name, username/email, password, and workspace.
+2. Complete onboarding.
+3. Add classes manually or paste a class list.
+4. Add grading weights in Priority Adjuster.
+5. Add tasks in Academic Planner.
+6. Review Today’s Priorities and This Week’s Workload.
+7. Use Catch Up to add overdue work and build a recovery plan.
+8. Open Calendar to schedule deadlines and protected time.
+9. Start Focus Mode and choose the task you are working on.
+10. Upload or paste a syllabus in Syllabus to Plan and review extracted work before importing it.
+
+## NPM scripts
+
+~~~powershell
+npm run dev   # Start with Node watch mode
+npm start     # Start the server normally
+~~~
+
+## Deploying to Render
+
+Create a Render Web Service connected to this repository.
+
+- Build command: npm install
+- Start command: npm start
+- Environment: Node
+
+Add these Render environment variables:
+
+~~~env
+MONGODB_URI=<your MongoDB Atlas connection string>
+JWT_SECRET=<long random secret>
+CLIENT_ORIGIN=<your deployed app URL>
+PORT=10000
+~~~
+
+Render provides the production port through PORT. Do not hardcode a different production port.
+
+## Current limitations
+
+- JWTs are currently stored in localStorage; move them to HTTP-only cookies before production.
+- Syllabus PDF extraction is a local text extractor and is structured for a future AI extraction layer.
+- Google Calendar import and browser website blocking require additional provider integrations.
+- Billing, invitations, subscription enforcement, and advanced organization administration are product surfaces but are not fully connected to external providers.
+
+## Project structure
+
+~~~text
+app.js          Frontend state, views, interactions, and API client behavior
+styles.css      Shared Orbit design system and responsive layout styles
+server.js       Express server, MongoDB models, authentication, and API routes
+index.html      Frontend entry point
+.env.example    Environment variable template
+~~~
+
+## License
+
+This project is private unless a license is added by the project owner.
