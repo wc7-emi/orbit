@@ -85,4 +85,10 @@
 body.guided-tour-nav-locked .sidebar,body.guided-tour-nav-locked .sidebar *{pointer-events:none!important}
 .tour-backdrop,.tour-explore-backdrop{z-index:10000!important;pointer-events:auto!important}.tour-backdrop .tour-card,.tour-explore-backdrop .tour-card{position:relative;z-index:10001}
 /* Permanent planning navigation replaces the removed Plan dropdown. */
-.permanent-planning-links{display:block!important}.permanent-planning-links .nav-label{display:block!important}.permanent-planning-links .nav-link{display:flex!important}
+.permanent-planning-links{display:block!important}.permanent-planning-links .nav-label{display:none!important}.permanent-planning-links .nav-link{display:flex!important}
+/* Keep navigation geometry stable when pages with wider controls become active. */
+.app-shell>.sidebar{width:260px;min-width:260px;max-width:260px;overflow-x:hidden;flex:0 0 260px}
+.app-shell>.sidebar .nav-link,.app-shell>.sidebar .workspace-switch,.app-shell>.sidebar .permanent-planning-links{min-width:0;max-width:100%;overflow:hidden}
+.app-shell>.sidebar .nav-link>span:last-child,.app-shell>.sidebar .workspace-switch>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:1050px){.app-shell>.sidebar{width:220px;min-width:220px;max-width:220px;flex-basis:220px}}
+@media(max-width:760px){.app-shell>.sidebar{width:62px;min-width:62px;max-width:62px;flex-basis:62px}.app-shell>.sidebar .nav-link{width:100%;max-width:100%}}

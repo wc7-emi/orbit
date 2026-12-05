@@ -790,5 +790,79 @@ const orbitBootHadTour=!!document.querySelector('.tour-backdrop,.tour-explore-ba
 // Final sidebar source of truth: these planning links are permanent and are not
 // dependent on the removed Plan dropdown. Older cleanup wrappers may run after
 // render, so this reconciler restores the links whenever the sidebar changes.
-function ensurePermanentSidebarLinks(){if(!state.onboarded||['landing','login','signup','onboarding'].includes(view))return;const sidebar=document.querySelector('.sidebar');if(!sidebar)return;sidebar.querySelectorAll('.plan-menu,.plan-label').forEach(element=>element.remove());const oldLabels=new Set(['Academic Planner','Calendar','Classes','Priority Adjuster','Catch Up']);sidebar.querySelectorAll('.nav-link').forEach(element=>{if(oldLabels.has(element.textContent.trim())&&!element.closest('.permanent-planning-links'))element.remove()});const overview=[...sidebar.querySelectorAll('.nav-link')].find(element=>element.textContent.trim()==='Overview');if(!overview)return;let group=sidebar.querySelector('.permanent-planning-links');if(!group){group=document.createElement('div');group.className='permanent-planning-links';overview.after(group)}const links=[['Academic Planner','planner',icons.check||''],['Calendar','calendar',icons.calendar||''],['Classes','courses',icons.book||''],['Priority Adjuster','priority',icons.settings||''],['Catch Up','catchup','↺']];group.innerHTML='<div class="nav-label">Planning</div>'+links.map(([label,route,icon])=>'<button type="button" class="nav-link '+(view===route?'active':'')+'" data-route="'+route+'">'+icon+'<span>'+label+'</span></button>').join('');group.querySelectorAll('[data-route]').forEach(button=>{button.onclick=()=>button.dataset.route==='catchup'?openCatchUp():go(button.dataset.route)})}
+function ensurePermanentSidebarLinks(){if(!state.onboarded||['landing','login','signup','onboarding'].includes(view))return;const sidebar=document.querySelector('.sidebar');if(!sidebar)return;sidebar.querySelectorAll('.plan-menu,.plan-label,.planning-nav-group').forEach(element=>element.remove());const oldLabels=new Set(['Academic Planner','Calendar','Classes','Priority Adjuster','Catch Up']);sidebar.querySelectorAll('.nav-link').forEach(element=>{if(oldLabels.has(element.textContent.trim())&&!element.closest('.permanent-planning-links'))element.remove()});const overview=[...sidebar.querySelectorAll('.nav-link')].find(element=>element.textContent.trim()==='Overview');if(!overview)return;let group=sidebar.querySelector('.permanent-planning-links');if(!group){group=document.createElement('div');group.className='permanent-planning-links';overview.after(group)}const links=[['Academic Planner','planner',icons.check||''],['Calendar','calendar',icons.calendar||''],['Classes','courses',icons.book||''],['Priority Adjuster','priority',icons.settings||''],['Catch Up','catchup','↺']],signature=links.map(item=>item[0]).join('|');if(group.dataset.signature!==signature||group.querySelectorAll('[data-route]').length!==links.length){group.innerHTML='<div class="nav-label">Planning</div>'+links.map(([label,route,icon])=>'<button type="button" class="nav-link" data-route="'+route+'">'+icon+'<span>'+label+'</span></button>').join('');group.dataset.signature=signature;group.querySelectorAll('[data-route]').forEach(button=>{button.onclick=()=>button.dataset.route==='catchup'?openCatchUp():go(button.dataset.route)})}group.querySelectorAll('[data-route]').forEach(button=>button.classList.toggle('active',button.dataset.route===view))}
 if(!window.permanentSidebarLinksInterval)window.permanentSidebarLinksInterval=setInterval(ensurePermanentSidebarLinks,250);ensurePermanentSidebarLinks();
+
+// Only a newly created account may receive the automatic tour. Existing
+// sessions can still launch it manually from the Guided tour button.
+var orbitFirstAccountTourActive=false,orbitUserRequestedTour=false;
+const orbitStableShowTour=showTour;showTour=function(step){if(state.tourAutoPending&&!state.tourAutoShown)orbitFirstAccountTourActive=true;else orbitUserRequestedTour=true;return orbitStableShowTour(step)};window.showTour=showTour;
+const orbitStableCloseTour=closeTour;closeTour=function(){orbitFirstAccountTourActive=false;orbitUserRequestedTour=false;return orbitStableCloseTour()};window.closeTour=closeTour;
+function suppressReturningAccountTour(){if(!state.onboarded||state.tourAutoPending||orbitFirstAccountTourActive||orbitUserRequestedTour)return;const overlay=document.querySelector('.tour-backdrop,.tour-explore-backdrop');if(!overlay)return;state.tourAutoShown=true;state.tourStarted=true;state.tourComplete=true;save();overlay.remove();document.body.classList.remove('guided-tour-nav-locked');orbitTourHardLock=false;if(typeof setGuidedTourNavLock==='function')setGuidedTourNavLock(false)}
+if(!window.returningTourCleanupInterval)window.returningTourCleanupInterval=setInterval(suppressReturningAccountTour,100);
+if(window.planningButtonsInterval){clearInterval(window.planningButtonsInterval);window.planningButtonsInterval=null}
+
+// Skipping the tour is a terminal action. It must clear both the visual
+// overlay and every navigation lock, including locks left by older tour
+// wrappers that may have run earlier in this file.
+function skipGuidedTour(){
+  document.querySelectorAll('.tour-backdrop,.tour-explore-backdrop').forEach(element=>element.remove());
+  syllabusPageRequested=false;
+  document.querySelectorAll('.plan-menu,.plan-label,.planning-nav-group').forEach(element=>element.remove());
+  document.querySelectorAll('.spotlight-target,.tour-shield-spotlight,.tour-catchup-sidebar-spotlight').forEach(element=>{element.classList.remove('spotlight-target','tour-shield-spotlight','tour-catchup-sidebar-spotlight');element.style.position='';element.style.zIndex=''})
+  state.tourAutoPending=false;state.tourAutoShown=true;state.tourStarted=true;state.tourComplete=true;state.tourInteractionLocked=false;save();
+  orbitTourHardLock=false;document.body.classList.add('tour-complete');document.body.classList.remove('guided-tour-nav-locked');
+  if(typeof setGuidedTourNavLock==='function')setGuidedTourNavLock(false);
+  const sidebar=document.querySelector('.sidebar');
+  if(sidebar){sidebar.inert=false;sidebar.style.pointerEvents='';sidebar.removeAttribute('aria-disabled')}
+  document.querySelectorAll('.sidebar button,.sidebar a,.sidebar [role="button"]').forEach(element=>{element.disabled=false;element.style.pointerEvents='';element.removeAttribute('aria-disabled');delete element.dataset.tourLocked;delete element.dataset.tourHardLocked;delete element.dataset.tourPreviousPointer});
+}
+window.skipGuidedTour=skipGuidedTour;
+document.addEventListener('click',event=>{const button=event.target?.closest?.('button');if(button&&button.textContent.trim()==='Skip tour'){event.preventDefault();event.stopImmediatePropagation();skipGuidedTour()}},true);
+if(state.onboarded&&!document.querySelector('.tour-backdrop,.tour-explore-backdrop')){state.tourAutoPending=false;state.tourAutoShown=true;state.tourStarted=true;state.tourComplete=true;save();skipGuidedTour()}
+
+// The permanent planning links replaced the old Plan dropdown. Clear any
+// legacy menu that a historical render wrapper may have inserted after a
+// sidebar click, and reset the syllabus route guard when leaving that page.
+function clearLegacyPlanningLayer(){
+  document.querySelectorAll('.plan-menu,.plan-label,.planning-nav-group').forEach(element=>element.remove());
+}
+const orbitFinalGoWithRouteReset=go;
+go=function(route){
+  if(route!=='syllabus')syllabusPageRequested=false;
+  clearLegacyPlanningLayer();
+  return orbitFinalGoWithRouteReset(route);
+};
+window.go=go;
+document.addEventListener('click',event=>{
+  if(!event.target?.closest?.('.sidebar'))return;
+  if(state.tourComplete&&!state.tourAutoPending){
+    syllabusPageRequested=false;
+    clearLegacyPlanningLayer();
+  }
+},true);
+
+// A dismissed tour can leave the persisted started flag behind while its
+// overlay is already gone. Only an actual tour layer (or a pending first
+// account tour) should block navigation; otherwise every sidebar click gets
+// trapped behind a stale "Finish or skip" toast.
+function clearStaleTourState(){
+  if(guidedTourIsActive())return;
+  state.tourInteractionLocked=false;
+  state.tourStarted=true;
+  state.tourComplete=true;
+  orbitTourHardLock=false;
+  document.body.classList.remove('guided-tour-nav-locked');
+}
+orbitTourBlocked=function(){
+  clearStaleTourState();
+  return guidedTourIsActive();
+};
+document.addEventListener('pointerdown',clearStaleTourState,true);
+
+// Do not let the retired Plan dropdown recreate itself during a render. The
+// permanent planning links above are the only planning navigation now.
+keepPlanMenuOpen=()=>{clearLegacyPlanningLayer();ensurePermanentSidebarLinks()};
+togglePlanMenu=()=>{clearLegacyPlanningLayer();ensurePermanentSidebarLinks()};
+window.keepPlanMenuOpen=keepPlanMenuOpen;
+window.togglePlanMenu=togglePlanMenu;
